@@ -1,0 +1,47 @@
+import express from 'express';
+import {
+  register,
+  login,
+  getProfile,
+  updateProfile,
+  changePassword,
+  logout,
+} from '../controllers/authController.js';
+import { authenticate } from '../middleware/auth.js';
+import {
+  validateUserRegistration,
+  validateUserLogin,
+  validateUserUpdate,
+} from '../middleware/validation.js';
+import { body } from 'express-validator';
+import { handleValidationErrors } from '../middleware/validation.js';
+
+const router = express.Router();
+
+// Public routes
+router.post('/register', validateUserRegistration, register);
+router.post('/login', validateUserLogin, login);
+
+// Protected routes
+router.use(authenticate); // All routes below require authentication
+
+router.get('/profile', getProfile);
+router.put('/profile', validateUserUpdate, updateProfile);
+router.post('/logout', logout);
+
+// Change password route with validation
+router.put('/change-password', [
+  body('currentPassword')
+    .notEmpty()
+    .withMessage('Current password is required'),
+  
+  body('newPassword')
+    .isLength({ min: 6 })
+    .withMessage('New password must be at least 6 characters long')
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
+    .withMessage('New password must contain at least one lowercase letter, one uppercase letter, and one number'),
+  
+  handleValidationErrors,
+], changePassword);
+
+export default router;
